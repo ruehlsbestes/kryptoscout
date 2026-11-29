@@ -26,16 +26,16 @@ STRATEGIE = "AusbruchF"
 
 
 def freqtrade(*befehl):
-    subprocess.run([sys.executable, "-m", "freqtrade", *befehl, "-c", str(HIER / "config.json"),
+    subprocess.run([sys.executable, "-m", "freqtrade", *befehl, "-c", str(HIER / "config.cloud.json"),
                     "--userdir", str(DATEN)], check=True)
 
 
 def rechnen():
     freqtrade("download-data", "-t", "4h", "1d", "--timerange", "20260101-")
-    paare = json.loads((HIER / "config.json").read_text())["exchange"]["pair_whitelist"]
+    paare = json.loads((HIER / "config.cloud.json").read_text())["exchange"]["pair_whitelist"]
     kurse = {}
     for paar in paare:
-        df = load_pair_history(paar, "4h", DATEN / "data" / "binance", candle_type=CandleType.SPOT)
+        df = load_pair_history(paar, "4h", DATEN / "data" / "bitvavo", candle_type=CandleType.SPOT)
         # Ohne frische Kurse lieber abbrechen als falsche Ergebnisse zeigen.
         if df.empty or (datetime.now(timezone.utc) - df.date.iloc[-1]).total_seconds() > 24 * 3600:
             sys.exit(f"Keine frischen Kurse für {paar}")

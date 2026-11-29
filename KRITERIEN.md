@@ -12,3 +12,7 @@ Bestanden nur, wenn:
 Marktfilter: Kauf nur, wenn BTC/EUR (Tageskerze) über seinem 100-Tage-Durchschnitt schließt;
 liegt er darunter, wird alles verkauft. Gleiche Kriterien wie oben.
 Hinweis: Der Zeitraum ab 2025 ist schon bekannt, ein Bestehen wäre nur ein Hinweis.
+
+## Cloud-Beobachtung ab 29.11.2026 12:00 UTC
+AusbruchF, Regeln unverändert. Datenquelle Bitvavo (config.cloud.json), weil Binance die
+GitHub-Server sperrt. Hat die Rücktests NICHT bestanden (Zwischenverlust 34,7 % statt < 30 %).

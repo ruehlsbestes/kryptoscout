@@ -16,3 +16,11 @@ Hinweis: Der Zeitraum ab 2025 ist schon bekannt, ein Bestehen wäre nur ein Hinw
 ## Cloud-Beobachtung ab 29.11.2026 12:00 UTC
 AusbruchF, Regeln unverändert. Datenquelle Bitvavo (config.cloud.json), weil Binance die
 GitHub-Server sperrt. Hat die Rücktests NICHT bestanden (Zwischenverlust 34,7 % statt < 30 %).
+
+## Dritte Runde (29.11., Liste vor dem Test festgelegt, höchstens diese 10, keine Nachbesserung)
+Alle mit Bitcoin-Filter, gleiche Kriterien, Binance-Daten: Macd, BollAusbruch, BollRueck, Momentum,
+Donchian, Goldkreuz, Keltner, Adx, RsiStark, Volumen (Regeln in user_data/strategies/runde3.py).
+
+Ergebnis Runde 3: Volumen und BollRueck bestehen formal. Nachprüfung zeigt: wackelig
+(BollRueck im Minus bei doppelten Kosten und mit Bitvavo-Daten; beide ab 2025 im Minus ohne
+die 5 besten Trades). Beide ab 29.11.2026 12:00 UTC zusätzlich in der Beobachtung.

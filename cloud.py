@@ -1,4 +1,4 @@
-"""Spielgeld-Beobachtung: rechnet nach, was AusbruchF seit dem Starttag gehandelt hätte.
+"""Spielgeld-Beobachtung: rechnet nach, was die Strategien seit dem Starttag gehandelt hätte.
 
 Die Regeln liegen fest (user_data/strategies). Gerechnet wird jedes Mal neu ab START,
 nur mit Kursen, die es beim Festlegen noch nicht gab. Es wird nie echt gehandelt.
@@ -22,7 +22,8 @@ SEITE = HIER / "site"
 START = int(os.environ.get("START", datetime(2026, 11, 29, 12, tzinfo=timezone.utc).timestamp()))
 KAPITAL = 5000.0
 GEBUEHR = 0.0015
-STRATEGIE = "AusbruchF"
+# Jede Strategie hat ihr eigenes Spielgeld-Konto.
+STRATEGIEN = {"AusbruchF": "Ausbruch", "Volumen": "Volumen-Ausbruch", "BollRueck": "Bollinger-Rücksetzer"}
 
 
 def freqtrade(*befehl):
@@ -43,10 +44,15 @@ def rechnen():
     letzte = max(d for _, d in kurse.values())
     if letzte.timestamp() < START + 8 * 3600:
         return [], letzte  # seit dem Start gibt es noch zu wenige Kerzen
+    trades = [t for name in STRATEGIEN for t in nachrechnen(name, kurse)]
+    return trades, letzte
+
+
+def nachrechnen(name, kurse):
     ordner = DATEN / "backtest_results"
     shutil.rmtree(ordner, ignore_errors=True)
     ordner.mkdir(parents=True)
-    freqtrade("backtesting", "--strategy", STRATEGIE, "--timerange", f"{START}-",
+    freqtrade("backtesting", "--strategy", name, "--timerange", f"{START}-",
               "--fee", str(GEBUEHR), "--cache", "none", "--export", "trades")
     trades = []
     for t in load_backtest_data(ordner).to_dict("records"):
@@ -54,12 +60,12 @@ def rechnen():
         kurs = kurse[t["pair"]][0] if offen else float(t["close_rate"])
         prozent = kurs * (1 - GEBUEHR) / (float(t["open_rate"]) * (1 + GEBUEHR)) - 1
         einsatz = float(t["stake_amount"])
-        trades.append({"paar": t["pair"], "offen": offen, "kauf_zeit": t["open_date"].isoformat(),
+        trades.append({"strategie": name, "paar": t["pair"], "offen": offen, "kauf_zeit": t["open_date"].isoformat(),
                        "kauf": float(t["open_rate"]), "kurs": kurs, "einsatz": einsatz,
                        "verkauf_zeit": None if offen else t["close_date"].isoformat(),
                        "prozent": prozent,
                        "euro": einsatz * (1 + GEBUEHR) * prozent})
-    return trades, letzte
+    return trades
 
 
 def melden(titel, text):
@@ -71,24 +77,27 @@ def melden(titel, text):
 
 
 def neuigkeiten(alt, neu):
-    vorher = {(t["paar"], t["kauf_zeit"]): t["offen"] for t in alt}
+    schluessel = lambda t: (t.get("strategie", "AusbruchF"), t["paar"], t["kauf_zeit"])
+    vorher = {schluessel(t): t["offen"] for t in alt}
     for t in neu:
-        k = (t["paar"], t["kauf_zeit"])
+        k = schluessel(t)
+        wer = STRATEGIEN[t["strategie"]]
         if k not in vorher and t["offen"]:
-            yield f"Krypto-Spielgeld: Kauf {t['paar']}", f"Kurs {t['kauf']:g} €, Einsatz {t['einsatz']:.0f} €"
+            yield f"Krypto-Spielgeld: Kauf {t['paar']}", f"{wer}: Kurs {t['kauf']:g} €, Einsatz {t['einsatz']:.0f} €"
         elif not t["offen"] and vorher.get(k, True):
             yield (f"Krypto-Spielgeld: Verkauf {t['paar']}",
-                   f"Ergebnis {t['prozent']:+.2%} ({t['euro']:+.2f} €)")
+                   f"{wer}: Ergebnis {t['prozent']:+.2%} ({t['euro']:+.2f} €)")
 
 
 def main():
     alt_datei = HIER / "alt.json"
     alt = json.loads(alt_datei.read_text())["trades"] if alt_datei.exists() else None
     trades, letzte = rechnen()
-    summe = sum(t["euro"] for t in trades)
+    konten = {n: {"name": titel, "wert": KAPITAL + sum(t["euro"] for t in trades if t["strategie"] == n)}
+              for n, titel in STRATEGIEN.items()}
     stand = {"zeit": datetime.now(timezone.utc).isoformat(timespec="seconds"),
              "start": datetime.fromtimestamp(START, timezone.utc).isoformat(),
-             "kurse_bis": letzte.isoformat(), "kapital": KAPITAL, "wert": KAPITAL + summe,
+             "kurse_bis": letzte.isoformat(), "kapital": KAPITAL, "konten": konten,
              "trades": trades}
     SEITE.mkdir(exist_ok=True)
     (SEITE / "stand.json").write_text(json.dumps(stand, indent=1))
@@ -97,7 +106,7 @@ def main():
         melden("Krypto-Spielgeld läuft", "Beobachtung gestartet. Du bekommst Meldungen bei Kauf und Verkauf.")
     for titel, text in neuigkeiten(alt or [], trades):
         melden(titel, text)
-    print(f"Fertig: {len(trades)} Trades, Wert {stand['wert']:.2f} €")
+    print(f"Fertig: {len(trades)} Trades, " + ", ".join(f"{n} {k['wert']:.2f} €" for n, k in konten.items()))
 
 
 if __name__ == "__main__":

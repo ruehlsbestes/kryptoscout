@@ -9,7 +9,7 @@ h1{font-size:1.2rem;margin:0}h2{font-size:1rem;margin:24px 0 8px}
 .karte{background:var(--k);border-radius:12px;padding:12px 14px;margin:8px 0;display:flex;justify-content:space-between;gap:12px}
 .plus{color:var(--plus)}.minus{color:var(--minus)}
 </style></head><body>
-<h1>Krypto-Spielgeld</h1><div class="klein">Ausbruch mit Bitcoin-Filter · kein echtes Geld</div>
+<h1>Krypto-Spielgeld</h1><div class="klein">3 Strategien mit Bitcoin-Filter · je 5.000 € · kein echtes Geld</div>
 <div id="inhalt">Lädt …</div>
 <script>
 const eur=x=>x.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
@@ -18,11 +18,12 @@ const zeit=x=>new Date(x).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"s
 const farbe=x=>x>0?"plus":x<0?"minus":"";
 const karte=t=>`<div class="karte"><div><b>${t.paar}</b><div class="klein">Kauf ${zeit(t.kauf_zeit)}${t.offen?"":"<br>Verkauf "+zeit(t.verkauf_zeit)}</div></div><div class="${farbe(t.euro)}">${pz(t.prozent)}<div class="klein">${eur(t.euro)}</div></div></div>`;
 fetch("stand.json?"+Date.now()).then(r=>r.json()).then(s=>{
-  const d=s.wert-s.kapital, offen=s.trades.filter(t=>t.offen), zu=s.trades.filter(t=>!t.offen).reverse();
-  document.getElementById("inhalt").innerHTML=
-  `<div class="wert">${eur(s.wert)}</div><div class="${farbe(d)}">${eur(d)} seit ${zeit(s.start)}</div>
-   <div class="klein">Stand ${zeit(s.zeit)}</div>
-   <h2>Offen (${offen.length})</h2>${offen.map(karte).join("")||'<div class="klein">Nichts gekauft. Gekauft wird nur, wenn Bitcoin im Aufwärtstrend ist.</div>'}
-   <h2>Verkauft (${zu.length})</h2>${zu.map(karte).join("")||'<div class="klein">Noch nichts.</div>'}`;
+  document.getElementById("inhalt").innerHTML=`<div class="klein">Start ${zeit(s.start)} · Stand ${zeit(s.zeit)}</div>`+
+  Object.entries(s.konten).map(([id,k])=>{
+    const t=s.trades.filter(x=>x.strategie===id), offen=t.filter(x=>x.offen), zu=t.filter(x=>!x.offen).reverse(), d=k.wert-s.kapital;
+    return `<h2>${k.name}</h2><div class="wert">${eur(k.wert)}</div><div class="${farbe(d)}">${eur(d)}</div>
+    <div class="klein">Offen (${offen.length})</div>${offen.map(karte).join("")}
+    <div class="klein">Verkauft (${zu.length})</div>${zu.map(karte).join("")}`;
+  }).join("");
 }).catch(()=>document.getElementById("inhalt").textContent="Noch keine Daten.");
 </script></body></html>

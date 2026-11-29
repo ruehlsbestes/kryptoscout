@@ -1,0 +1,9 @@
+.venv/
+user_data/*
+!user_data/strategies/
+user_data/strategies/*
+!user_data/strategies/muster.py
+!user_data/strategies/muster_filter.py
+site/
+__pycache__/
+.DS_Store

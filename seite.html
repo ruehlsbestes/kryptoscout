@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krypto-Spielgeld</title>
+<style>
+:root{color-scheme:light dark;--k:#8882;--plus:#12904a;--minus:#d33}
+body{font:16px/1.4 -apple-system,system-ui,sans-serif;max-width:560px;margin:0 auto;padding:20px}
+h1{font-size:1.2rem;margin:0}h2{font-size:1rem;margin:24px 0 8px}
+.wert{font-size:2.4rem;font-weight:700}.klein{opacity:.65;font-size:.85rem}
+.karte{background:var(--k);border-radius:12px;padding:12px 14px;margin:8px 0;display:flex;justify-content:space-between;gap:12px}
+.plus{color:var(--plus)}.minus{color:var(--minus)}
+</style></head><body>
+<h1>Krypto-Spielgeld</h1><div class="klein">Ausbruch mit Bitcoin-Filter · kein echtes Geld</div>
+<div id="inhalt">Lädt …</div>
+<script>
+const eur=x=>x.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const pz=x=>(x>0?"+":"")+(x*100).toFixed(2).replace(".",",")+" %";
+const zeit=x=>new Date(x).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"});
+const farbe=x=>x>0?"plus":x<0?"minus":"";
+const karte=t=>`<div class="karte"><div><b>${t.paar}</b><div class="klein">Kauf ${zeit(t.kauf_zeit)}${t.offen?"":"<br>Verkauf "+zeit(t.verkauf_zeit)}</div></div><div class="${farbe(t.euro)}">${pz(t.prozent)}<div class="klein">${eur(t.euro)}</div></div></div>`;
+fetch("stand.json?"+Date.now()).then(r=>r.json()).then(s=>{
+  const d=s.wert-s.kapital, offen=s.trades.filter(t=>t.offen), zu=s.trades.filter(t=>!t.offen).reverse();
+  document.getElementById("inhalt").innerHTML=
+  `<div class="wert">${eur(s.wert)}</div><div class="${farbe(d)}">${eur(d)} seit ${zeit(s.start)}</div>
+   <div class="klein">Stand ${zeit(s.zeit)}</div>
+   <h2>Offen (${offen.length})</h2>${offen.map(karte).join("")||'<div class="klein">Nichts gekauft. Gekauft wird nur, wenn Bitcoin im Aufwärtstrend ist.</div>'}
+   <h2>Verkauft (${zu.length})</h2>${zu.map(karte).join("")||'<div class="klein">Noch nichts.</div>'}`;
+}).catch(()=>document.getElementById("inhalt").textContent="Noch keine Daten.");
+</script></body></html>

@@ -1,0 +1,43 @@
+name: Beobachten
+on:
+  schedule:
+    # Neue 4-Stunden-Kerzen alle 4 h (UTC); öfter anfragen, weil GitHub Starts verspätet.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: beobachten
+  cancel-in-progress: false
+jobs:
+  lauf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -q -r requirements.txt
+      - name: Letzten Stand holen
+        run: |
+          code=$(curl -s -o alt.json -w '%{http_code}' "https://ruehlsbestes.github.io/kryptoscout/stand.json?t=$(date +%s)")
+          if [ "$code" = 404 ]; then rm -f alt.json; elif [ "$code" != 200 ]; then exit 1; fi
+      - name: Rechnen
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        # Protokolle sind öffentlich; der Handy-Kanal ist ein Geheimnis und wird nie ausgegeben.
+        run: python cloud.py
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
